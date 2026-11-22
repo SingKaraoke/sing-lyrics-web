@@ -86,3 +86,32 @@ export async function fetchUsageHistory(days = 30): Promise<UsageHistory> {
   return res.json();
 }
 
+
+export interface Contributions {
+  aiSynced: number;
+  humanFixed: number;
+  wordSynced: number;
+  contributors: number;
+  perDay: UsageHistoryPoint[] | null;
+  perDayAi: UsageHistoryPoint[] | null;
+}
+
+export async function fetchContributions(days = 30): Promise<Contributions | null> {
+  const res = await fetch(`${apiBase()}/v1/stats/contributions?days=${days}`);
+  if (!res.ok) return null;
+  return res.json();
+}
+
+export interface LineHit {
+  trackId: string;
+  isrc?: string;
+  title: string;
+  artist: string;
+  text: string;
+}
+
+export async function searchLines(q: string): Promise<LineHit[]> {
+  const res = await fetch(`${apiBase()}/v1/search/lines?q=${encodeURIComponent(q)}`);
+  if (!res.ok) return [];
+  return (await res.json()).results ?? [];
+}

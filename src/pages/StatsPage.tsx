@@ -4,7 +4,7 @@ import Container from "../components/ui/Container";
 import { FullLine } from "../components/ui/FullLine";
 import SectionLabel from "../components/ui/SectionLabel";
 import SpecTable, { type Spec } from "../components/ui/SpecTable";
-import { fetchStats, fetchUsageHistory, type StatsOverview, type UsageHistory, type UsageHistoryPoint } from "../lib/api";
+import { fetchContributions, fetchStats, fetchUsageHistory, type Contributions, type StatsOverview, type UsageHistory, type UsageHistoryPoint } from "../lib/api";
 import { formatCount } from "../lib/format";
 import { useCountUpStats, type CatalogCounts } from "../lib/useCountUpStats";
 
@@ -39,9 +39,11 @@ export default function StatsPage() {
   const [stats, setStats] = useState<StatsOverview | null>(null);
   const [usage, setUsage] = useState<UsageHistory | null>(null);
   const [error, setError] = useState("");
+  const [contrib, setContrib] = useState<Contributions | null>(null);
 
   useEffect(() => {
     let cancelled = false;
+    fetchContributions(30).then((c) => { if (!cancelled) setContrib(c); }).catch(() => {});
     Promise.all([fetchStats(), fetchUsageHistory(30)])
       .then(([s, u]) => {
         if (cancelled) return;
@@ -144,6 +146,31 @@ export default function StatsPage() {
                 <div className="grid gap-8 px-4 py-6 sm:grid-cols-2 sm:px-6">
                   <UsageChart label={`Searches / day (last ${usage.days} days)`} points={usage.searches} />
                   <UsageChart label={`Lyrics downloads / day (last ${usage.days} days)`} points={usage.downloads} />
+                </div>
+              </Container>
+              <FullLine />
+            </>
+          )}
+          {contrib && (
+            <>
+              <div className="h-8 sm:h-10 lg:h-14" />
+              <FullLine />
+              <Container>
+                <SectionLabel className="px-4 py-3">Contributions</SectionLabel>
+              </Container>
+              <FullLine />
+              <Container>
+                <SpecTable
+                  specs={[
+                    { label: "ai_synced", value: formatCount(contrib.aiSynced), sub: "Songs timed by Sing! hosts' on-device AI" },
+                    { label: "human_fixed", value: formatCount(contrib.humanFixed), sub: "Fixed by hand in the sync editor" },
+                    { label: "contributors", value: formatCount(contrib.contributors), sub: "Sing! Macs that shared lyrics" },
+                  ]}
+                  caption="Contributions: AI-synced songs, hand-fixed songs and contributing devices."
+                />
+                <div className="grid gap-8 px-4 py-6 sm:grid-cols-2 sm:px-6">
+                  <UsageChart label="Uploads / day (last 30 days)" points={contrib.perDay ?? []} />
+                  <UsageChart label="AI-synced uploads / day (last 30 days)" points={contrib.perDayAi ?? []} />
                 </div>
               </Container>
               <FullLine />
